@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dom Calmet 3D Experience</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        #container {
+            width: 100%;
+            height: 100vh;
+            position: relative;
+        }
+
+        #canvas-container {
+            width: 100%;
+            height: 100%;
+        }
+
+        .ui-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .title {
+            position: absolute;
+            top: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: white;
+            font-size: 3em;
+            font-weight: bold;
+            text-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+            animation: fadeInDown 1s ease-out;
+            pointer-events: auto;
+        }
+
+        .controls {
+            position: absolute;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 15px;
+            pointer-events: auto;
+            animation: fadeInUp 1s ease-out;
+        }
+
+        .btn {
+            padding: 15px 30px;
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50px;
+            color: white;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn:active {
+            transform: translateY(-1px);
+        }
+
+        .info-panel {
+            position: absolute;
+            top: 120px;
+            right: 40px;
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 20px;
+            padding: 20px;
+            color: white;
+            max-width: 250px;
+            pointer-events: auto;
+            animation: fadeInRight 1s ease-out;
+        }
+
+        .info-panel h3 {
+            margin-bottom: 10px;
+            font-size: 1.2em;
+        }
+
+        .info-panel p {
+            font-size: 0.9em;
+            line-height: 1.5;
+            opacity: 0.9;
+        }
+
+        .emoji-rain {
+            position: absolute;
+            font-size: 2em;
+            pointer-events: none;
+            animation: fall 3s linear forwards;
+        }
+
+        @keyframes fall {
+            to {
+                transform: translateY(100vh) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateX(-50%) translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(-50%) translateY(0);
+            }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateX(-50%) translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(-50%) translateY(0);
+            }
+        }
+
+        @keyframes fadeInRight {
+            from {
+                opacity: 0;
+                transform: translateX(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-size: 1.5em;
+            text-align: center;
+        }
+
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid white;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .color-picker {
+            position: absolute;
+            top: 120px;
+            left: 40px;
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 20px;
+            padding: 20px;
+            pointer-events: auto;
+            animation: fadeInRight 1s ease-out;
+        }
+
+        .color-picker h3 {
+            color: white;
+            margin-bottom: 15px;
+            font-size: 1.2em;
+        }
+
+        .color-options {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .color-btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            border: 3px solid rgba(255, 255, 255, 0.5);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .color-btn:hover {
+            transform: scale(1.1);
+            border-color: white;
+        }
+    </style>
+</head>
+<body>
+    <div id="container">
+        <div id="canvas-container"></div>
+        
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Chargement de Dom Calmet...</p>
+        </div>
+
+        <div class="ui-overlay">
+            <h1 class="title">✨ Dom Calmet 3D Experience ✨</h1>
+            
+            <div class="info-panel">
+                <h3>🎮 Interactions</h3>
+                <p>
+                    • Cliquez pour faire tourner<br>
+                    • Utilisez les boutons ci-dessous<br>
+                    • Changez les couleurs<br>
+                    • Amusez-vous !
+                </p>
+            </div>
+
+            <div class="color-picker">
+                <h3>🎨 Couleurs</h3>
+                <div class="color-options">
+                    <div class="color-btn" style="background: #ff6b6b;" data-color="#ff6b6b"></div>
+                    <div class="color-btn" style="background: #4ecdc4;" data-color="#4ecdc4"></div>
+                    <div class="color-btn" style="background: #ffe66d;" data-color="#ffe66d"></div>
+                    <div class="color-btn" style="background: #a8e6cf;" data-color="#a8e6cf"></div>
+                    <div class="color-btn" style="background: #ff8b94;" data-color="#ff8b94"></div>
+                    <div class="color-btn" style="background: #c7ceea;" data-color="#c7ceea"></div>
+                </div>
+            </div>
+
+            <div class="controls">
+                <button class="btn" id="spinBtn">🌀 Rotation Folle</button>
+                <button class="btn" id="jumpBtn">🦘 Saut</button>
+                <button class="btn" id="danceBtn">💃 Danse</button>
+                <button class="btn" id="partyBtn">🎉 Party Mode</button>
+                <button class="btn" id="resetBtn">🔄 Reset</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+        }
+    }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        // Scene setup
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+        // Orbit controls
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.minDistance = 2;
+        controls.maxDistance = 10;
+
+        // Lighting
+        const ambientLight = new THREE.AmbientLight(0xffffff, 1.2);
+        scene.add(ambientLight);
+
+        const directionalLight = new THREE.DirectionalLight(0xffffff, 1.5);
+        directionalLight.position.set(5, 5, 5);
+        directionalLight.castShadow = true;
+        scene.add(directionalLight);
+
+        const pointLight1 = new THREE.PointLight(0xff00ff, 1.5, 100);
+        pointLight1.position.set(-5, 3, -5);
+        scene.add(pointLight1);
+
+        const pointLight2 = new THREE.PointLight(0x00ffff, 1.5, 100);
+        pointLight2.position.set(5, 3, 5);
+        scene.add(pointLight2);
+
+        // Additional front light for better visibility
+        const frontLight = new THREE.DirectionalLight(0xffffff, 1.0);
+        frontLight.position.set(0, 0, 10);
+        scene.add(frontLight);
+
+        // Variables
+        let model = null;
+        let mixer = null;
+        let isSpinning = false;
+        let isJumping = false;
+        let isDancing = false;
+        let isPartyMode = false;
+        const clock = new THREE.Clock();
+
+        // Load model
+        const loader = new GLTFLoader();
+        loader.load(
+            'don.glb',
+            (gltf) => {
+                model = gltf.scene;
+                
+                // Center and scale model
+                const box = new THREE.Box3().setFromObject(model);
+                const center = box.getCenter(new THREE.Vector3());
+                const size = box.getSize(new THREE.Vector3());
+                const maxDim = Math.max(size.x, size.y, size.z);
+                const scale = 3 / maxDim;
+                
+                model.scale.multiplyScalar(scale);
+                model.position.sub(center.multiplyScalar(scale));
+                
+                // Enable shadows
+                model.traverse((child) => {
+                    if (child.isMesh) {
+                        child.castShadow = true;
+                        child.receiveShadow = true;
+                    }
+                });
+                
+                scene.add(model);
+                
+                // Hide loading
+                document.getElementById('loading').classList.add('hidden');
+                
+                camera.position.set(0, 2, 5);
+                camera.lookAt(0, 0, 0);
+            },
+            (progress) => {
+                const percent = (progress.loaded / progress.total * 100).toFixed(0);
+                console.log(`Loading: ${percent}%`);
+            },
+            (error) => {
+                console.error('Error loading model:', error);
+                document.getElementById('loading').innerHTML = '<p>❌ Erreur de chargement</p>';
+            }
+        );
+
+        // Animation functions
+        function spinModel() {
+            isSpinning = !isSpinning;
+            document.getElementById('spinBtn').textContent = isSpinning ? '⏸️ Stop Rotation' : '🌀 Rotation Folle';
+        }
+
+        function jumpModel() {
+            if (!model || isJumping) return;
+            isJumping = true;
+            const startY = model.position.y;
+            const jumpHeight = 2;
+            const duration = 1000;
+            const startTime = Date.now();
+
+            function animate() {
+                const elapsed = Date.now() - startTime;
+                const progress = elapsed / duration;
+
+                if (progress < 1) {
+                    const jumpProgress = Math.sin(progress * Math.PI);
+                    model.position.y = startY + jumpProgress * jumpHeight;
+                    requestAnimationFrame(animate);
+                } else {
+                    model.position.y = startY;
+                    isJumping = false;
+                }
+            }
+            animate();
+            createEmojiRain('🦘');
+        }
+
+        function danceModel() {
+            if (!model) return;
+            isDancing = !isDancing;
+            document.getElementById('danceBtn').textContent = isDancing ? '⏸️ Stop Danse' : '💃 Danse';
+            if (isDancing) {
+                createEmojiRain('💃');
+            }
+        }
+
+        function partyMode() {
+            isPartyMode = !isPartyMode;
+            document.getElementById('partyBtn').textContent = isPartyMode ? '⏸️ Stop Party' : '🎉 Party Mode';
+            
+            if (isPartyMode) {
+                createEmojiRain('🎉');
+                setInterval(() => {
+                    if (isPartyMode) {
+                        changeRandomColor();
+                    }
+                }, 500);
+            }
+        }
+
+        function resetModel() {
+            if (!model) return;
+            isSpinning = false;
+            isDancing = false;
+            isPartyMode = false;
+            model.rotation.set(0, 0, 0);
+            model.position.y = 0;
+            document.getElementById('spinBtn').textContent = '🌀 Rotation Folle';
+            document.getElementById('danceBtn').textContent = '💃 Danse';
+            document.getElementById('partyBtn').textContent = '🎉 Party Mode';
+        }
+
+        function createEmojiRain(emoji) {
+            for (let i = 0; i < 20; i++) {
+                setTimeout(() => {
+                    const emojiEl = document.createElement('div');
+                    emojiEl.className = 'emoji-rain';
+                    emojiEl.textContent = emoji;
+                    emojiEl.style.left = Math.random() * 100 + '%';
+                    emojiEl.style.top = '-50px';
+                    document.body.appendChild(emojiEl);
+                    
+                    setTimeout(() => emojiEl.remove(), 3000);
+                }, i * 100);
+            }
+        }
+
+        function changeModelColor(color) {
+            if (!model) return;
+            model.traverse((child) => {
+                if (child.isMesh) {
+                    child.material.color.set(color);
+                }
+            });
+        }
+
+        function changeRandomColor() {
+            const colors = ['#ff6b6b', '#4ecdc4', '#ffe66d', '#a8e6cf', '#ff8b94', '#c7ceea'];
+            const randomColor = colors[Math.floor(Math.random() * colors.length)];
+            changeModelColor(randomColor);
+        }
+
+        // Event listeners
+        document.getElementById('spinBtn').addEventListener('click', spinModel);
+        document.getElementById('jumpBtn').addEventListener('click', jumpModel);
+        document.getElementById('danceBtn').addEventListener('click', danceModel);
+        document.getElementById('partyBtn').addEventListener('click', partyMode);
+        document.getElementById('resetBtn').addEventListener('click', resetModel);
+
+        document.querySelectorAll('.color-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const color = btn.getAttribute('data-color');
+                changeModelColor(color);
+            });
+        });
+
+        // Click on model removed - use button instead
+
+        // Animation loop
+        function animate() {
+            requestAnimationFrame(animate);
+
+            const delta = clock.getDelta();
+
+            if (model) {
+                if (isSpinning) {
+                    model.rotation.y += 0.01;
+                }
+
+                if (isDancing) {
+                    model.rotation.z = Math.sin(Date.now() * 0.003) * 0.2;
+                    model.rotation.x = Math.cos(Date.now() * 0.002) * 0.1;
+                }
+
+                if (isPartyMode) {
+                    pointLight1.position.x = Math.sin(Date.now() * 0.001) * 5;
+                    pointLight1.position.z = Math.cos(Date.now() * 0.001) * 5;
+                    pointLight2.position.x = Math.cos(Date.now() * 0.0015) * 5;
+                    pointLight2.position.z = Math.sin(Date.now() * 0.0015) * 5;
+                }
+            }
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        animate();
+
+        // Handle window resize
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>
